@@ -2,7 +2,7 @@
 
 Keep the clock on a Stoves oven & hob correct, automatically, using an ESP32 and Bluetooth Low Energy.
 
-The Stoves **Zeus** app used to set the cooker's clock over Bluetooth. It is no longer available, so after a power cut or a clock change (GMT/BST) the clock has to be set by hand. This project replaces the app for that one job: an ESP32 holds a Bluetooth connection to the cooker's timer, and writes the correct UK local time to it.
+The Stoves **Zeus** app used to set the cooker's clock over Bluetooth. It is no longer available, so after a power cut or a clock change (GMT/BST) the clock has to be set by hand and my clock did drift somewhat too. This project replaces the app for that one job: an ESP32 holds a Bluetooth connection to the cooker's timer, and writes the correct UK local (Internet) time to it every 12 hours.
 
 > **Unofficial.** This project is not affiliated with, endorsed by or supported by Stoves or Glen Dimplex. "Stoves", "Zeus", "Okida" and any other product names are trademarks of their owners and are used here only to say which hardware this works with. Use it at your own risk (see [Safety](#safety-and-disclaimer)).
 
@@ -21,20 +21,20 @@ It only sets the **clock**. It does not start, stop or change any cooking timer,
 | Item | Details |
 |---|---|
 | Cooker | Stoves Richmond Deluxe, model number 444444926 (ST RICH DX S1100Ei) |
-| Timer / clock | Okida OT |
+| Timer / clock | Okida OT-2000 (I think!) | 3 Capacitive Buttons
 | ESP32 board | "ESP32S" 30-pin development board, ESP-WROOM-32 module, CP2102 USB chip |
 | Software | Arduino IDE, ESP32 core 3.3.x, NimBLE-Arduino 2.5.2 |
 
-Status: working on the author's cooker. Other Stoves, Belling or Glen Dimplex ovens that used the Zeus app may well use the same Bluetooth protocol, but that is **not confirmed**. If you try it, please [report what happens](#does-it-work-on-your-cooker) so the list above can grow.
+Status: working on the author's cooker. Other Stoves, Belling or Glen Dimplex ovens that used the Zeus app and have an Okida Bluetooth / BLE clock may well use the same Bluetooth protocol, but that is **not confirmed**. If you try it, please [report what happens](#does-it-work-on-your-cooker) so the list above can grow.
 
 ## What you need
 
-- An **ESP32 board with Bluetooth LE** (the classic ESP32 / ESP-WROOM-32 is what was tested; the ESP32-S2 has no Bluetooth and will not work).
+- An **ESP32 board with Bluetooth LE** (the classic ESP32S / ESP-WROOM-32 on a 30 pin development board is what was tested; the ESP32-S2 has no Bluetooth and will not work).
 - A USB cable and a phone charger to power it permanently, within Bluetooth range of the cooker (a few metres).
-- 2.4 GHz Wi-Fi at home (the ESP32 cannot use 5 GHz).
+- 2.4 GHz Wi-Fi at home (the ESP32 does not support 5 GHz Wi-Fi).
 - [Arduino IDE](https://www.arduino.cc/en/software) with:
   - the **ESP32 board package** by Espressif (Boards Manager), and
-  - the **NimBLE-Arduino** library by h2zero, **version 2.3.x**. Use Library Manager and pick a 2.3.x version. Version 3.x has a different API and the sketch will not compile with it.
+  - the **NimBLE-Arduino** library by h2zero, **version 2.5.2**. Use Library Manager or pick a 2.3.x version. Version 3.x has a different API and the sketch will not compile with it.
 
 ## Install
 
@@ -45,24 +45,24 @@ Status: working on the author's cooker. Other Stoves, Belling or Glen Dimplex ov
 
 ## First-time setup
 
-1. Power the ESP32. The on-board LED blinks quickly: it is in **setup mode**.
+1. Power the ESP32 & the red LED comes on & stays on. The on-board blue LED blinks quickly: it is in **setup mode**.
 2. On your phone, join the Wi-Fi network **Stoves-Clock-Setup** (it is open, with no password). A setup page opens, or browse to `http://192.168.4.1`.
 3. **Step 1, Wi-Fi:** choose your home network, enter the password and press **Save and test**. Your phone may drop off the setup network for a moment while the ESP32 connects to your router. If the page stops responding, rejoin Stoves-Clock-Setup and reload; the result is kept.
 4. **Step 2, cooker pairing:**
-   1. On the timer, **clear old pairings**: hold **Menu** and **+** for 5 seconds.
+   1. On the timer, **clear old pairings**: hold **Menu** and **+** for 5 seconds. I also power cycled my cooker but this probably isn't necessary.
    2. Start pairing mode: hold **Menu** for 2 seconds until the Bluetooth symbol flashes.
-   3. Press **Pair with cooker** on the page. If the timer shows a 6-digit code, type it into the box that appears. (On the author's cooker no code was needed after clearing the old pairings, but the page supports it.)
-5. **Step 3:** press **Finish and restart**.
+   3. Press **Pair with cooker** on the page. If, usually when, the timer shows a 6-digit code, type it into the box that appears.
+   5. **Step 3:** press **Finish and restart**.
 
-After that the ESP32 connects, sets the clock, and the Bluetooth symbol on the timer goes **solid**.
+After that the ESP32 connects to your Wi-Fi, sets the clock, and the Bluetooth symbol on the timer goes **solid**.
 
-> Only one device can be connected to the timer at a time. Close any phone Bluetooth app that is connected to the cooker before pairing the ESP32.
+> Only one device can be connected to the timer at a time. Close any Bluetooth app and / or forget pairing, such as the Zeus app on an older phone / OS that still worked, that is connected to the cooker before pairing the ESP32.
 
 ## Day to day
 
-- Leave the ESP32 powered. After a power cut it starts up, fetches the time, reconnects and sets the clock by itself.
-- The LED: fast blink = setup mode, slow blink = cooker link is down, off = connected.
-- To change the Wi-Fi network: **hold BOOT for 5 seconds while it is running** (the LED goes solid, then it restarts into setup mode). The cooker pairing is kept.
+- Leave the ESP32 powered. After a power cut it starts up, fetches the time, reconnects and sets the clock by itself.  You could prove correct operation by un-powering the ESP32, manually mis-setting the clock then powering up the ESP32. The correct time should be set.
+- The blue LED: fast blink = setup mode, slow blink = cooker link is down, off = connected.
+- To change the Wi-Fi network: **hold BOOT button / switch on ESP32 for 5 seconds while it is **running** (the blue LED goes solid, then it restarts into setup mode). The cooker pairing is kept.
   - Holding BOOT while *powering up* does not work on an ESP32; that starts the programming mode instead.
 - Serial Monitor (115200 baud, line ending "Newline") commands: `s` write the clock now, `o` test (sends a time 7 minutes ahead, then press `s` to correct it), `n` NTP resync now, `p` status, `d` delete the cooker pairing, `w` forget Wi-Fi and restart, `r` reboot.
 
@@ -98,7 +98,7 @@ See [PROTOCOL.md](PROTOCOL.md). In short, the cooker's timer advertises as **"Ov
 
 - The ESP32 must stay powered. Long-term behaviour of a permanently open connection is still being observed.
 - Only the clock is set. The timer's other functions (cooking timers, delay start) are not implemented.
-- Tested on one cooker. Other models are unconfirmed.
+- Tested on one cooker. Other models are untested.
 - The setup network is open by default, so your Wi-Fi password is sent unencrypted over it during setup (short range, a few minutes). Set `AP_PASSWORD` to protect it.
 
 ## Does it work on your cooker?
